@@ -1,11 +1,62 @@
 # IoskeleyMapleMono
-A fused programming font.
-- Latin / symbols / Nerd‑Font icons: IoskeleyMono
-- CJK(Chinese/Japanese/Korean): Maple‑Mono‑CN
 
-Variants:
-- base: standard version with ligatures
-- nr: narrow CJK
-- nl: no‑ligatures
+一款将 [Ioskeley Mono](https://github.com/ahatem/IoskeleyMono) 与 [Maple Mono](https://github.com/subframe7536/maple-font) 合成的等宽编程字体。
 
-License: OFL‑1.1
+- 拉丁字母 / 符号 / Nerd Font 图标：Ioskeley Mono
+- 中日韩（CJK）：Maple Mono CN
+
+## 下载地址
+
+1. **Github (latest): [https://github.com/doneself/IoskeleyMapleMono/releases/latest](https://github.com/doneself/IoskeleyMapleMono/releases/latest)**
+
+## 下载哪个
+
+发布文件按 **IoskeleyMapleMono-[NF/XX]-[NR/XX]-[NL/XX]-[HT/XX].zip** 的格式命名:
+
+1. XX: 占位符，表示该字体没有启用这一特性
+2. NF: Nerd Font，为部分开发工具、命令行终端、代码编辑器等提供图标支持 (会导致字体文件体积略微增大)
+3. NR: CN Narrow，缩小中日字体间距 (会导致 中英文 / 日英文 不再 2:1 宽完美对齐)
+4. NL: No Ligatures，禁用连字
+5. HT: Hinted，使字体在低分辨率屏幕上 (<=1080P) 的渲染更加均匀 (可能会导致字体在高分辨率屏幕上的渲染略微模糊)
+
+> 如果依然不清楚如何选择请下载 **IoskeleyMapleMono-XX-XX-XX-XX.zip**
+
+## 注意事项
+
+1. 如果在 Visual Studio 中使用本字体，请务必在 `设置 -> 文本编辑器 -> 高级` 中将 `文本格式设置方法` 设置为 `理想`，否则可能导致字体渲染不均匀
+2. 如果需要在 VS Code 中启用连字，请在 `settings.json` 中添加以下配置 `"editor.fontLigatures": true`，反之删除
+
+## 自动化流程
+
+本项目基于 **Github Workflows (Bash)** 全自动构建与发布，参考 [Fusion-JetBrainsMapleMono](https://github.com/SpaceTimee/Fusion-JetBrainsMapleMono)。
+
+1. 每 30 分钟自动检查上游 [Ioskeley Mono](https://github.com/ahatem/IoskeleyMono) & [Maple Mono](https://github.com/subframe7536/maple-font) 的 **Release 更新**
+
+> 也可在 Actions 页面手动触发，并勾选 `FORCE` 跳过更新检查强制合成
+
+2. 如有更新则 **从上游 Release 标签拉取源码 / 字体并构建、合成字体，同时执行一系列字体优化流程**
+
+> Ioskeley Mono 直接使用其 Release 中预编译的 TTF；Maple Mono 则按对应的 Release 标签从源码构建（保证 Narrow 等变体可用）
+> 字体优化流程: 覆写元数据，设置锚点顺序，插入 Instr 和 Hint 信息，添加极值控制点，整理轮廓和起始点，清理冗余控制点，舍入控制点坐标，移除重叠路径
+
+3. 构建、合成、优化成功后 **将字体发布到 Github Release**
+
+> 版本号格式为 `1.<Ioskeley 版本号去点>.<Maple 版本号去点>`，例如 Ioskeley Mono `v2.2.0` + Maple Mono `v7.9` 发布为 `1.220.79`
+
+构建使用仓库自带的 `GITHUB_TOKEN`，无需额外配置任何 Secret。一次完整的构建与合成约需 1 - 2 小时；若发布时提示权限不足，请在 `Settings -> Actions -> General -> Workflow permissions` 中勾选 `Read and write permissions`。
+
+## 脚本流程
+
+1. `check-updates`：对比上一次运行记录的上游版本与最新 Release，决定是否需要构建
+2. `build-maple`：按 Release 标签构建 Maple Mono CN / NF-CN（含 Narrow 变体）
+3. `fuse-fonts`：使用 FontForge 将 Ioskeley Mono 与 Maple Mono 合成，并生成 NF / NR / NL / HT 各变体
+4. `publish-release`：汇总所有变体并发布到 Release 页面
+
+## 致谢名单
+
+- **Ioskeley Mono: 为本项目提供所有非中日字形设计**
+- **Maple Mono: 为本项目提供所有中日字形设计**
+
+## 开源协议
+
+[OFL-1.1](https://github.com/doneself/IoskeleyMapleMono?tab=OFL-1.1-1-ov-file)
