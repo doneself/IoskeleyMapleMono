@@ -24,7 +24,6 @@ concurrency:
 env:
   FORCE: ${{ github.event.inputs.FORCE }}
   IOSKELEY_LATEST_RELEASE_API_URL: ${{ github.api_url }}/repos/ahatem/IoskeleyMono/releases/latest
-  IOSKELEY_RELEASE_TAGS_API_URL: ${{ github.api_url }}/repos/ahatem/IoskeleyMono/releases/tags
   IOSKELEY_URL: ${{ github.server_url }}/ahatem/IoskeleyMono
   IOSKELEY_COPYRIGHT: Copyright 2026 The IoskeleyMono Project Authors (https://github.com/ahatem/IoskeleyMono)
   MAPLE_GIT_URL: ${{ github.server_url }}/subframe7536/maple-font.git
@@ -51,69 +50,36 @@ jobs:
       FUSION_VERSION: ${{ steps.check.outputs.FUSION_VERSION }}
 
     steps:
-      - name: Get Previous Run Id
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          RUNS_JSON="$(gh run list --workflow "$GITHUB_WORKFLOW" --limit 50 --json "databaseId,status")"
-          PREV_RUN_ID="$(echo "$RUNS_JSON" | jq -r --argjson "id" "$GITHUB_RUN_ID" '[.[] | select(.databaseId != $id and .status == "completed")][0].databaseId // empty')"
-
-          echo "PREV_RUN_ID=$PREV_RUN_ID" >> "$GITHUB_ENV"
-          echo "Previous Run Id: $PREV_RUN_ID"
-
-      - name: Download Previous Versions
-        if: env.PREV_RUN_ID != ''
-        continue-on-error: true
-        uses: actions/download-artifact@v4
-        with:
-          name: Versions
-          run-id: ${{ env.PREV_RUN_ID }}
-          github-token: ${{ github.token }}
-
       - name: Check Updates
         id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          IOSKELEY_PREV_VERSION="$(cat "ioskeley_version.txt" 2> "/dev/null" || echo "")"
-          MAPLE_PREV_VERSION="$(cat "maple_version.txt" 2> "/dev/null" || echo "")"
-          IOSKELEY_LATEST_VERSION="$(curl -fsSL "$IOSKELEY_LATEST_RELEASE_API_URL" | jq -r ".tag_name // empty")"
-          MAPLE_LATEST_VERSION="$(curl -fsSL "$MAPLE_LATEST_RELEASE_API_URL" | jq -r ".tag_name // empty")"
+          IOSKELEY_LATEST_VERSION="$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$IOSKELEY_LATEST_RELEASE_API_URL" | jq -r ".tag_name // empty")"
+          MAPLE_LATEST_VERSION="$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "$MAPLE_LATEST_RELEASE_API_URL" | jq -r ".tag_name // empty")"
 
           if [[ -z "$IOSKELEY_LATEST_VERSION" || -z "$MAPLE_LATEST_VERSION" ]]; then
             echo "::error::Failed to fetch the latest upstream release versions"
             exit 1
           fi
 
-          HAS_NEW_VERSION=false
-          if [[ "$IOSKELEY_PREV_VERSION" != "$IOSKELEY_LATEST_VERSION" || "$MAPLE_PREV_VERSION" != "$MAPLE_LATEST_VERSION" ]]; then
-            HAS_NEW_VERSION=true
-          fi
+          FUSION_VERSION="1.$(tr -d "." <<< "${IOSKELEY_LATEST_VERSION//v/}").$(tr -d "." <<< "${MAPLE_LATEST_VERSION//v/}")"
+          CURRENT_TAG="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq ".tag_name" 2> "/dev/null" || echo "")"
 
-          if [[ "$FORCE" == "true" || "$HAS_NEW_VERSION" == "true" ]]; then
+          if [[ "$FORCE" == "true" || "$CURRENT_TAG" != "$FUSION_VERSION" ]]; then
             echo "IS_UPDATED=true" >> "$GITHUB_OUTPUT"
           else
             echo "IS_UPDATED=false" >> "$GITHUB_OUTPUT"
           fi
 
-          FUSION_VERSION="1.$(tr -d "." <<< "${IOSKELEY_LATEST_VERSION//v/}").$(tr -d "." <<< "${MAPLE_LATEST_VERSION//v/}")"
-
           echo "IOSKELEY_VERSION=$IOSKELEY_LATEST_VERSION" >> "$GITHUB_OUTPUT"
           echo "MAPLE_VERSION=$MAPLE_LATEST_VERSION" >> "$GITHUB_OUTPUT"
           echo "FUSION_VERSION=$FUSION_VERSION" >> "$GITHUB_OUTPUT"
-          echo "$IOSKELEY_LATEST_VERSION" > "ioskeley_version.txt"
-          echo "$MAPLE_LATEST_VERSION" > "maple_version.txt"
 
-          echo "Previous Ioskeley Version: $IOSKELEY_PREV_VERSION"
-          echo "Previous Maple Version: $MAPLE_PREV_VERSION"
           echo "Latest Ioskeley Version: $IOSKELEY_LATEST_VERSION"
           echo "Latest Maple Version: $MAPLE_LATEST_VERSION"
           echo "Fusion Version: $FUSION_VERSION"
-
-      - name: Upload Latest Versions
-        uses: actions/upload-artifact@v4
-        with:
-          name: Versions
-          path: "*_version.txt"
+          echo "Current Release Tag: $CURRENT_TAG"
 
   build-maple:
     name: Build Maple
@@ -207,19 +173,14 @@ jobs:
 
       - name: Download Ioskeley
         run: |
-          curl -fsSL "$IOSKELEY_RELEASE_TAGS_API_URL/$IOSKELEY_VERSION" > "meta.json"
-
           if [[ "$NERD_SUFFIX" == "NF" ]]; then
-            ZIP_URL="$(jq -r '.assets[] | select(.name == "IoskeleyMono-NerdFont.zip") | .browser_download_url' "meta.json")"
+            ASSET="IoskeleyMono-NerdFont.zip"
           else
-            ZIP_URL="$(jq -r '.assets[] | select(.name == "IoskeleyMono.zip") | .browser_download_url' "meta.json")"
+            ASSET="IoskeleyMono.zip"
           fi
 
-          if [[ -z "$ZIP_URL" || "$ZIP_URL" == "null" ]]; then
-            echo "::error::Ioskeley release asset not found"
-            exit 1
-          fi
-
+          ZIP_URL="$IOSKELEY_URL/releases/download/$IOSKELEY_VERSION/$ASSET"
+          echo "Downloading $ZIP_URL"
           wget -q "$ZIP_URL" -O "ioskeley.zip"
           unzip -q "ioskeley.zip" -d "ioskeley"
 

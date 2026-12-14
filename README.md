@@ -47,7 +47,7 @@
 
 ## 脚本流程
 
-1. `check-updates`：对比上一次运行记录的上游版本与最新 Release，决定是否需要构建
+1. `check-updates`：对比上游最新 Release 版本与当前 Release 标签，决定是否需要构建（构建失败时下次调度会自动重试）
 2. `build-maple`：按 Release 标签构建 Maple Mono CN / NF-CN（含 Narrow 变体）
 3. `fuse-fonts`：使用 FontForge 将 Ioskeley Mono 与 Maple Mono 合成，并生成 NF / NR / NL / HT 各变体
 4. `publish-release`：汇总所有变体并发布到 Release 页面
