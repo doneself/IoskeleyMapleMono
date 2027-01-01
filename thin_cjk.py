@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 """Slightly thin CJK glyphs so Maple Mono's Chinese matches Ioskeley Mono's weight.
 
-Maple Mono v8.0 CJK strokes are about 10% heavier than Ioskeley Mono's Latin
-strokes. This script shrinks CJK outlines inward by `delta` font units using a
-pathops difference against the stroked contour, leaving Latin / Nerd Font /
-metrics untouched.
+Maple Mono v8.0 CJK strokes are heavier than Ioskeley Mono's Latin strokes.
+This script shrinks CJK outlines inward using a pathops difference against the
+stroked contour, leaving Latin / Nerd Font / metrics untouched.
 
-Usage: thin_cjk.py <font.ttf> <maple-source.ttf> <delta>
+The inset is proportional to the weight's measured stem thickness, so every
+weight is thinned by roughly the same percentage rather than the same absolute
+amount (which would make Thin/Light disproportionately thin).
+
+Usage: thin_cjk.py <font.ttf> <maple-style.ttf> <delta> [<maple-regular.ttf>]
+  <delta> is the inset (in 1/1000 em units) applied to Regular; when
+  <maple-regular.ttf> is given, other styles scale by stem_width(style) /
+  stem_width(regular).
 """
 
+import statistics
 import sys
 import pathops
 from fontTools.ttLib import TTFont
@@ -16,6 +23,7 @@ from fontTools.pens.recordingPen import DecomposingRecordingPen, replayRecording
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
 font_path, maple_path, delta_str = sys.argv[1], sys.argv[2], sys.argv[3]
+regular_path = sys.argv[4] if len(sys.argv) > 4 else None
 delta = float(delta_str)
 if delta <= 0:
     sys.exit(0)
@@ -40,9 +48,41 @@ def to_path(glyph_set, name):
     return path
 
 
-font = TTFont(font_path)
-maple = TTFont(maple_path)
+def measure_stem(font):
+    """Median vertical-stem width of U+4E2D, sampled at several heights."""
+    glyph_set = font.getGlyphSet()
+    cmap = font.getBestCmap()
+    path = to_path(glyph_set, cmap[ord("中")])
+    xmin, ymin, xmax, ymax = path.bounds
+    samples = []
+    for t in (0.35, 0.45, 0.55, 0.65):
+        y = ymin + t * (ymax - ymin)
+        x, start = xmin, None
+        while x <= xmax:
+            inside = path.contains((x, y))
+            if inside and start is None:
+                start = x
+            elif not inside and start is not None:
+                width = x - start
+                if 8 < width < 200:
+                    samples.append(width)
+                start = None
+            x += 1
+    if not samples:
+        raise SystemExit("Could not measure CJK stem width")
+    return statistics.median(samples)
 
+
+maple = TTFont(maple_path)
+effective_delta = delta
+if regular_path:
+    with TTFont(regular_path) as regular:
+        effective_delta = delta * measure_stem(maple) / measure_stem(regular)
+    print(f"Stem-scaled inset: {effective_delta:.2f} units (Regular baseline {delta})")
+else:
+    print(f"Fixed inset: {effective_delta:.2f} units")
+
+font = TTFont(font_path)
 glyf = font["glyf"]
 glyph_set = font.getGlyphSet()
 maple_cmap = maple.getBestCmap()
@@ -57,7 +97,7 @@ for name in target:
             continue
         band = to_path(glyph_set, name)
         band.stroke(
-            2 * delta,
+            2 * effective_delta,
             pathops.LineCap.BUTT_CAP,
             pathops.LineJoin.MITER_JOIN,
             4,
@@ -83,4 +123,4 @@ if failed or emptied:
 font.save(font_path)
 font.close()
 maple.close()
-print(f"Thinned {len(target)} CJK glyphs by {delta} units")
+print(f"Thinned {len(target)} CJK glyphs by {effective_delta:.2f} units")

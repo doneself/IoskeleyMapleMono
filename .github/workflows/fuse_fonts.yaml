@@ -36,8 +36,8 @@ env:
   FUSION_DEVELOPER: doneself
   FUSION_URL: ${{ github.server_url }}/${{ github.repository }}
   FUSION_COPYRIGHT: Copyright 2026 doneself (${{ github.server_url }}/${{ github.repository }})
-  FUSION_REVISION: 4
-  CJK_THIN_DELTA: 6
+  FUSION_REVISION: 5
+  CJK_THIN_DELTA: 5
   LINE_ASCENT: 1020
   LINE_DESCENT: -300
   LINE_GAP: 0
@@ -206,9 +206,11 @@ jobs:
           for STYLE in "Thin" "ThinItalic" "ExtraLight" "ExtraLightItalic" "Light" "LightItalic" "Regular" "Italic" "Medium" "MediumItalic" "SemiBold" "SemiBoldItalic" "Bold" "BoldItalic" "ExtraBold" "ExtraBoldItalic"; do
             if [[ "$NERD_SUFFIX" == "NF" ]]; then
               MAPLE_FONT="maple/MapleMonoNormal-NF-CN-$STYLE.ttf"
+              MAPLE_REGULAR_FONT="maple/MapleMonoNormal-NF-CN-Regular.ttf"
               IOSKELEY_FONT="ioskeley/Normal/IoskeleyMonoNerdFontMono-$STYLE.ttf"
             else
               MAPLE_FONT="maple/MapleMonoNormal-CN-$STYLE.ttf"
+              MAPLE_REGULAR_FONT="maple/MapleMonoNormal-CN-Regular.ttf"
               IOSKELEY_FONT="ioskeley/Normal/Unhinted/IoskeleyMono-$STYLE.ttf"
             fi
 
@@ -226,7 +228,7 @@ jobs:
             fi
 
             python3 "fix_cmap.py" "fused-font-HT.ttf" "$MAPLE_FONT"
-            python3 "thin_cjk.py" "fused-font-HT.ttf" "$MAPLE_FONT" "$CJK_THIN_DELTA"
+            python3 "thin_cjk.py" "fused-font-HT.ttf" "$MAPLE_FONT" "$CJK_THIN_DELTA" "$MAPLE_REGULAR_FONT"
             python3 "fix_metrics.py" "fused-font-HT.ttf" "$LINE_ASCENT" "$LINE_DESCENT" "$LINE_GAP"
 
             ttx "fused-font-HT.ttf"

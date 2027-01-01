@@ -41,9 +41,9 @@
 
 3. 构建、合成、优化成功后 **将字体发布到 Github Release**
 
-> 版本号格式为 `1.<Ioskeley 版本号去点>.<Maple 版本号去点>.<构建修订号>`，例如 Ioskeley Mono `v2.2.0` + Maple Mono `v8.0` + 修订号 `4` 发布为 `1.220.80.4`；调整构建脚本时递增 `FUSION_REVISION` 即可触发重建并发布新版本
+> 版本号格式为 `1.<Ioskeley 版本号去点>.<Maple 版本号去点>.<构建修订号>`，例如 Ioskeley Mono `v2.2.0` + Maple Mono `v8.0` + 修订号 `5` 发布为 `1.220.80.5`；调整构建脚本时递增 `FUSION_REVISION` 即可触发重建并发布新版本
 >
-> Maple Mono v8.0 的中文笔画比 Ioskeley Mono 略粗，`CJK_THIN_DELTA`（默认 `6`，单位 1/1000 em）用于把 CJK 轮廓向内收细，设为 `0` 可关闭
+> Maple Mono v8.0 的中文笔画比 Ioskeley Mono 略粗，`CJK_THIN_DELTA`（默认 `5`，单位 1/1000 em，指 Regular 字重的收细量）用于把 CJK 轮廓向内收细；其它字重会按「「中」字竖画宽度 ÷ Regular 竖画宽度」等比例缩放，使各字重都收细约 10.6%，设为 `0` 可关闭
 >
 > 垂直度量由 `LINE_ASCENT / LINE_DESCENT / LINE_GAP`（默认 `1020 / -300 / 0`，即 1.32 em 行高）统一设为与 JetBrains Mono / Maple Mono 一致
 
