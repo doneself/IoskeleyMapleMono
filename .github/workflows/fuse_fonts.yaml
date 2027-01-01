@@ -36,8 +36,11 @@ env:
   FUSION_DEVELOPER: doneself
   FUSION_URL: ${{ github.server_url }}/${{ github.repository }}
   FUSION_COPYRIGHT: Copyright 2026 doneself (${{ github.server_url }}/${{ github.repository }})
-  FUSION_REVISION: 3
+  FUSION_REVISION: 4
   CJK_THIN_DELTA: 6
+  LINE_ASCENT: 1020
+  LINE_DESCENT: -300
+  LINE_GAP: 0
   FUSION_LICENSE: "This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org"
 
 jobs:
@@ -167,6 +170,7 @@ jobs:
             strip_ligas.py
             fix_cmap.py
             thin_cjk.py
+            fix_metrics.py
             OFL.txt
 
       - name: Download Maple
@@ -223,6 +227,7 @@ jobs:
 
             python3 "fix_cmap.py" "fused-font-HT.ttf" "$MAPLE_FONT"
             python3 "thin_cjk.py" "fused-font-HT.ttf" "$MAPLE_FONT" "$CJK_THIN_DELTA"
+            python3 "fix_metrics.py" "fused-font-HT.ttf" "$LINE_ASCENT" "$LINE_DESCENT" "$LINE_GAP"
 
             ttx "fused-font-HT.ttf"
             sed -i "s|<xAvgCharWidth value=\".*\"/>|<xAvgCharWidth value=\"600\"/>|" "fused-font-HT.ttx"
