@@ -36,6 +36,7 @@ env:
   FUSION_DEVELOPER: doneself
   FUSION_URL: ${{ github.server_url }}/${{ github.repository }}
   FUSION_COPYRIGHT: Copyright 2026 doneself (${{ github.server_url }}/${{ github.repository }})
+  FUSION_REVISION: 2
   FUSION_LICENSE: "This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org"
 
 jobs:
@@ -63,7 +64,7 @@ jobs:
             exit 1
           fi
 
-          FUSION_VERSION="1.$(tr -d "." <<< "${IOSKELEY_LATEST_VERSION//v/}").$(tr -d "." <<< "${MAPLE_LATEST_VERSION//v/}")"
+          FUSION_VERSION="1.$(tr -d "." <<< "${IOSKELEY_LATEST_VERSION//v/}").$(tr -d "." <<< "${MAPLE_LATEST_VERSION//v/}").$FUSION_REVISION"
           CURRENT_TAG="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq ".tag_name" 2> "/dev/null" || echo "")"
 
           if [[ "$FORCE" == "true" || "$CURRENT_TAG" != "$FUSION_VERSION" ]]; then
@@ -163,6 +164,7 @@ jobs:
           sparse-checkout: |
             fuse_fonts.ff
             strip_ligas.py
+            fix_cmap.py
             OFL.txt
 
       - name: Download Maple
@@ -217,6 +219,8 @@ jobs:
               fontforge "strip_ligas.py" "fused-font-HT.ttf"
             fi
 
+            python3 "fix_cmap.py" "fused-font-HT.ttf" "$MAPLE_FONT"
+
             ttx "fused-font-HT.ttf"
             sed -i "s|<xAvgCharWidth value=\".*\"/>|<xAvgCharWidth value=\"600\"/>|" "fused-font-HT.ttx"
             sed -i "s|<ulCodePageRange1 value=\".*\"/>|<ulCodePageRange1 value=\"00100000 00010110 00000001 10011111\"/>|" "fused-font-HT.ttx"
@@ -261,7 +265,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: font-${{ matrix.NERD.SUFFIX }}-${{ matrix.NARROW.SUFFIX }}-${{ matrix.LIGA.SUFFIX }}
-          path: "*.zip"
+          path: "${{ env.FUSION_ID }}-*.zip"
 
   publish-release:
     name: Publish Release

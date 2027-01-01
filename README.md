@@ -41,7 +41,7 @@
 
 3. 构建、合成、优化成功后 **将字体发布到 Github Release**
 
-> 版本号格式为 `1.<Ioskeley 版本号去点>.<Maple 版本号去点>`，例如 Ioskeley Mono `v2.2.0` + Maple Mono `v7.9` 发布为 `1.220.79`
+> 版本号格式为 `1.<Ioskeley 版本号去点>.<Maple 版本号去点>.<构建修订号>`，例如 Ioskeley Mono `v2.2.0` + Maple Mono `v8.0` + 修订号 `2` 发布为 `1.220.80.2`；调整构建脚本时递增 `FUSION_REVISION` 即可触发重建并发布新版本
 
 构建使用仓库自带的 `GITHUB_TOKEN`，无需额外配置任何 Secret。一次完整的构建与合成约需 1 - 2 小时；若发布时提示权限不足，请在 `Settings -> Actions -> General -> Workflow permissions` 中勾选 `Read and write permissions`。
 
@@ -49,7 +49,7 @@
 
 1. `check-updates`：对比上游最新 Release 版本与当前 Release 标签，决定是否需要构建（构建失败时下次调度会自动重试）
 2. `build-maple`：按 Release 标签构建 Maple Mono CN / NF-CN（含 Narrow 变体）
-3. `fuse-fonts`：使用 FontForge 将 Ioskeley Mono 与 Maple Mono 合成，并生成 NF / NR / NL / HT 各变体
+3. `fuse-fonts`：使用 FontForge 将 Ioskeley Mono 与 Maple Mono 合成，再由 `fix_cmap.py` 补回合并时丢失的汉字映射（Maple Mono 将康熙部首与对应汉字共用字形，FontForge 只保留首个码位，会导致「羊」「文」「一」等字缺失），最后生成 NF / NR / NL / HT 各变体
 4. `publish-release`：汇总所有变体并发布到 Release 页面
 
 ## 致谢名单
