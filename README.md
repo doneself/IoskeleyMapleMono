@@ -5,6 +5,10 @@
 - 拉丁字母 / 符号 / Nerd Font 图标：Ioskeley Mono
 - 中日韩（CJK）：Maple Mono CN
 
+![合成字体效果展示](assets/showcase.png)
+
+> 上图由实际发布版 `1.220.81.5` 渲染，展示常用汉字、中英文 2:1 对齐、Nerd Font 图标、代码片段以及 Thin ~ ExtraBold 共 8 个字重。
+
 ## 下载地址
 
 1. **Github (latest): [https://github.com/doneself/IoskeleyMapleMono/releases/latest](https://github.com/doneself/IoskeleyMapleMono/releases/latest)**
@@ -41,11 +45,15 @@
 
 3. 构建、合成、优化成功后 **将字体发布到 Github Release**
 
-> 版本号格式为 `1.<Ioskeley 版本号去点>.<Maple 版本号去点>.<构建修订号>`，例如 Ioskeley Mono `v2.2.0` + Maple Mono `v8.0` + 修订号 `5` 发布为 `1.220.80.5`；调整构建脚本时递增 `FUSION_REVISION` 即可触发重建并发布新版本
->
-> Maple Mono v8.0 的中文笔画比 Ioskeley Mono 略粗，`CJK_THIN_DELTA`（默认 `5`，单位 1/1000 em，指 Regular 字重的收细量）用于把 CJK 轮廓向内收细；其它字重会按「「中」字竖画宽度 ÷ Regular 竖画宽度」等比例缩放，使各字重都收细约 10.6%，设为 `0` 可关闭
->
-> 垂直度量由 `LINE_ASCENT / LINE_DESCENT / LINE_GAP`（默认 `1020 / -300 / 0`，即 1.32 em 行高）统一设为与 JetBrains Mono / Maple Mono 一致
+> 版本号格式为 `1.<Ioskeley 版本号去点>.<Maple 版本号去点>.<构建修订号>`，例如 Ioskeley Mono `v2.2.0` + Maple Mono `v8.1` + 修订号 `5` 发布为 `1.220.81.5`；调整构建脚本时递增 `FUSION_REVISION` 即可触发重建并发布新版本
+
+### 字体细节校准
+
+1. **补全汉字映射**：Maple Mono v8.x 将康熙部首与对应汉字共用同一字形（例如 `uni2F7A` 同时对应 `U+2F7A` 与 `U+7F8A`「羊」），FontForge 合并时只保留首个码位，导致「羊」「文」「一」「二」「人」等 277 个常用字缺失。`fix_cmap.py` 会在合成后从 Maple 源字体补回全部丢失的 `cmap` 映射（实测补回 288 条，常用汉字 `U+4E00..9FFF` 零缺失）
+2. **中文笔画粗细**：Maple Mono v8.x 的中文比 v7.9 平均粗约 12.6%，也略粗于 Ioskeley Mono 的拉丁字母。`CJK_THIN_DELTA`（默认 `5`，单位 1/1000 em，指 Regular 每边收细量）用轮廓布尔差集将 CJK 笔画向内收细；其它字重按「该字重「中」字竖画宽度 ÷ Regular 竖画宽度」等比缩放，使全部 16 个字重的中文墨迹面积都相对 Maple 8.0 减少约 9.4% ~ 10.9%，不会让 Thin / Light 过度变细，设为 `0` 可关闭
+3. **行距统一**：Ioskeley Mono 原始垂直度量为 `965 / -285 / 0`（1.25 em），小于 JetBrains Maple Mono 的 1.32 em。`LINE_ASCENT / LINE_DESCENT / LINE_GAP`（默认 `1020 / -300 / 0`）通过 `fix_metrics.py` 统一 `hhea` 与 `OS/2` 度量并启用 `USE_TYPO_METRICS`，与 JetBrains Mono / Maple Mono 保持一致
+
+以实际发布版 `1.220.81.5`（Regular）为例：400 个常用汉字的墨迹面积比 `1.220.79`（Maple 7.9）细约 1.97%，「中」字竖画宽度同为 86 单位，视觉粗细与 Ioskeley Mono 更相衬；比固定收 6 单位的 `1.220.81.4` 粗约 3.00%，比未处理的 Maple v8.0 细约 12.96%；行高为 `1.32 em`。
 
 构建使用仓库自带的 `GITHUB_TOKEN`，无需额外配置任何 Secret。一次完整的构建与合成约需 1 - 2 小时；若发布时提示权限不足，请在 `Settings -> Actions -> General -> Workflow permissions` 中勾选 `Read and write permissions`。
 
@@ -53,7 +61,7 @@
 
 1. `check-updates`：对比上游最新 Release 版本与当前 Release 标签，决定是否需要构建（构建失败时下次调度会自动重试）
 2. `build-maple`：按 Release 标签构建 Maple Mono CN / NF-CN（含 Narrow 变体）
-3. `fuse-fonts`：使用 FontForge 将 Ioskeley Mono 与 Maple Mono 合成，再由 `fix_cmap.py` 补回合并时丢失的汉字映射（Maple Mono 将康熙部首与对应汉字共用字形，FontForge 只保留首个码位，会导致「羊」「文」「一」等字缺失）、`thin_cjk.py` 微调中文笔画粗细、`fix_metrics.py` 统一行距，最后生成 NF / NR / NL / HT 各变体
+3. `fuse-fonts`：使用 FontForge 将 Ioskeley Mono 与 Maple Mono 合成，再由 `fix_cmap.py` 补回合并时丢失的汉字映射、`thin_cjk.py` 按字重等比收细中文笔画、`fix_metrics.py` 统一垂直度量与行距，最后生成 NF / NR / NL / HT 各变体
 4. `publish-release`：汇总所有变体并发布到 Release 页面
 
 ## 致谢名单
